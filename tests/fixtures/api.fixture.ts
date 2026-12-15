@@ -24,7 +24,12 @@ export const test = base.extend<ApiFixtures>({
       overrides: Partial<CreateAccountPayload> = {},
     ): Promise<CreateAccountPayload> => {
       const payload = buildCreateAccountPayload(overrides);
-      await apiClient.createAccount({ ...payload });
+      const res = await apiClient.createAccount(payload);
+      if (res.httpStatus !== 200 || res.responseCode !== 201) {
+        throw new Error(
+          `Fixture createTrackedUser failed (HTTP ${res.httpStatus}, responseCode ${res.responseCode}): ${JSON.stringify(res.body)}`,
+        );
+      }
       createdUsers.push({ email: payload.email, password: payload.password });
       return payload;
     };

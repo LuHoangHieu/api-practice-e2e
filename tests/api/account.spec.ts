@@ -8,21 +8,25 @@ test.describe('User Account CRUD APIs @api', () => {
   }) => {
     const payload = buildCreateAccountPayload();
 
-    const created = await apiClient.createAccount({ ...payload });
-    expect(created.responseCode).toBe(201);
-    expect(baseMessageSchema.parse(created.body).message).toBe('User created!');
-
     try {
+      const created = await apiClient.createAccount(payload);
+      expect(created.httpStatus).toBe(200);
+      expect(created.responseCode).toBe(201);
+      expect(baseMessageSchema.parse(created.body).message).toBe('User created!');
+
       const detail = await apiClient.getUserDetailByEmail(payload.email);
+      expect(detail.httpStatus).toBe(200);
       expect(detail.responseCode).toBe(200);
       const parsedDetail = userDetailResponseSchema.parse(detail.body);
       expect(parsedDetail.user.email).toBe(payload.email);
       expect(parsedDetail.user.name).toBe(payload.name);
 
+      // AutomationExercise authenticates updateAccount via existing email+password; changing password is not supported.
       const updated = await apiClient.updateAccount({
         ...payload,
         name: 'Hieu Updated',
       });
+      expect(updated.httpStatus).toBe(200);
       expect(updated.responseCode).toBe(200);
       expect(baseMessageSchema.parse(updated.body).message).toBe('User updated!');
 
@@ -49,28 +53,45 @@ test.describe('User Account CRUD APIs @api', () => {
   test('TC-014: POST /api/createAccount rejects missing required parameters @regression', async ({
     apiClient,
   }) => {
-    const full = buildCreateAccountPayload();
-    const { firstname: _omitFirst, ...missingFirstname } = full;
-    void _omitFirst;
+    const requiredFields = ['name', 'email', 'password', 'firstname'] as const;
 
-    const res = await apiClient.createAccount(missingFirstname);
-    expect(res.responseCode).toBe(400);
-    expect(baseMessageSchema.parse(res.body).message).toContain('missing');
+    for (const field of requiredFields) {
+      const partial: Record<string, string | undefined> = { ...buildCreateAccountPayload() };
+      delete partial[field];
+
+      const res = await apiClient.createAccount(partial);
+      expect(res.httpStatus).toBe(200);
+      expect(res.responseCode).toBe(400);
+      expect(baseMessageSchema.parse(res.body).message).toContain('missing');
+    }
   });
 
-  test('TC-015: POST /api/createAccount rejects duplicate email @regression', async ({
+  test('TC-015: POST /api/createAccount rejects exact duplicate email and treats casing as distinct @regression', async ({
     apiClient,
     createTrackedUser,
   }) => {
     const existing = await createTrackedUser();
-    const duplicate = buildCreateAccountPayload({ email: existing.email });
 
-    const res = await apiClient.createAccount({ ...duplicate });
-    expect(res.responseCode).toBe(400);
-    expect(baseMessageSchema.parse(res.body).message).toBe('Email already exists!');
+    const exactDup = await apiClient.createAccount(
+      buildCreateAccountPayload({ email: existing.email }),
+    );
+    expect(exactDup.httpStatus).toBe(200);
+    expect(exactDup.responseCode).toBe(400);
+    expect(baseMessageSchema.parse(exactDup.body).message).toBe('Email already exists!');
+
+    const upperEmail = existing.email.toUpperCase();
+    try {
+      const upperRes = await apiClient.createAccount(
+        buildCreateAccountPayload({ email: upperEmail }),
+      );
+      expect(upperRes.httpStatus).toBe(200);
+      expect(upperRes.responseCode).toBe(201);
+    } finally {
+      await apiClient.deleteAccount(upperEmail, existing.password).catch(() => undefined);
+    }
   });
 
-  test('TC-016: Operations on deleted account return 404 consistently @regression', async ({
+  test('TC-016: Operations on deleted account return 404 and allow re-registration @regression', async ({
     apiClient,
     createTrackedUser,
   }) => {
@@ -90,6 +111,14 @@ test.describe('User Account CRUD APIs @api', () => {
       name: 'Should Fail',
     });
     expect(updateAfterDelete.responseCode).toBe(404);
+
+    try {
+      const reregister = await apiClient.createAccount(user);
+      expect(reregister.httpStatus).toBe(200);
+      expect(reregister.responseCode).toBe(201);
+    } finally {
+      await apiClient.deleteAccount(user.email, user.password).catch(() => undefined);
+    }
   });
 
   test('TC-017: PUT /api/updateAccount partial payload preserves omitted optional fields @regression', async ({

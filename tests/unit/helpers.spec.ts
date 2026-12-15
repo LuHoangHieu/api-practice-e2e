@@ -7,9 +7,11 @@ test.describe('Unit Helpers @unit', () => {
     const methodNotAllowed = parseApiResponse(
       200,
       '{"responseCode": 405, "message": "This request method is not supported."}',
+      { 'content-type': 'text/html; charset=utf-8' },
     );
     expect(methodNotAllowed.httpStatus).toBe(200);
     expect(methodNotAllowed.responseCode).toBe(405);
+    expect(methodNotAllowed.headers['content-type']).toContain('text/html');
     expect(methodNotAllowed.body.message).toBe('This request method is not supported.');
 
     const ok = parseApiResponse(200, '{"responseCode": 200, "products": []}');
@@ -29,6 +31,8 @@ test.describe('Unit Helpers @unit', () => {
       { input: 'Rs. 1,500', expected: 1500 },
       { input: '', expected: null },
       { input: 'Free', expected: null },
+      { input: '-500', expected: null },
+      { input: 'Buy 2 Free', expected: null },
     ];
 
     for (const { input, expected } of cases) {

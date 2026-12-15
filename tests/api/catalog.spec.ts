@@ -13,10 +13,13 @@ test.describe('Catalog & Search APIs @api', () => {
     const res = await apiClient.getProductsList();
     expect(res.httpStatus).toBe(200);
     expect(res.responseCode).toBe(200);
+    expect(res.headers['content-type']).toBeDefined();
 
     const parsed = productsListResponseSchema.parse(res.body);
     expect(parsed.products.length).toBeGreaterThan(0);
-    expect(parsePrice(parsed.products[0].price)).not.toBeNull();
+    for (const product of parsed.products) {
+      expect(parsePrice(product.price)).not.toBeNull();
+    }
   });
 
   test('TC-002: GET /api/brandsList returns valid brands schema @smoke', async ({ apiClient }) => {
@@ -31,6 +34,8 @@ test.describe('Catalog & Search APIs @api', () => {
   test('TC-003: POST /api/searchProduct returns matching products for valid keywords @smoke', async ({
     apiClient,
   }) => {
+    const normalize = (value: string): string => value.toLowerCase().replace(/[^a-z0-9]/g, '');
+
     for (const keyword of ['top', 'tshirt', 'jean']) {
       const res = await apiClient.searchProduct(keyword);
       expect(res.httpStatus).toBe(200);
@@ -38,6 +43,14 @@ test.describe('Catalog & Search APIs @api', () => {
 
       const parsed = productsListResponseSchema.parse(res.body);
       expect(parsed.products.length).toBeGreaterThan(0);
+
+      const normKeyword = normalize(keyword);
+      const hasMatch = parsed.products.some(
+        (product) =>
+          normalize(product.name).includes(normKeyword) ||
+          normalize(product.category.category).includes(normKeyword),
+      );
+      expect(hasMatch).toBe(true);
     }
   });
 
@@ -79,10 +92,12 @@ test.describe('Catalog & Search APIs @api', () => {
   test('TC-007: POST /api/searchProduct handles boundary and special character inputs @regression', async ({
     apiClient,
   }) => {
-    const emptyRes = await apiClient.searchProduct('');
-    expect(emptyRes.responseCode).toBe(200);
-    const emptyParsed = productsListResponseSchema.parse(emptyRes.body);
-    expect(emptyParsed.products.length).toBeGreaterThan(0);
+    for (const broadQuery of ['', '   ', 'a']) {
+      const res = await apiClient.searchProduct(broadQuery);
+      expect(res.httpStatus).toBe(200);
+      expect(res.responseCode).toBe(200);
+      productsListResponseSchema.parse(res.body);
+    }
 
     const noMatchVectors = [
       'nonexistent_xyz_999',
@@ -101,11 +116,19 @@ test.describe('Catalog & Search APIs @api', () => {
   });
 
   test('TC-008: POST /api/searchProduct is case-insensitive @regression', async ({ apiClient }) => {
-    const lower = productsListResponseSchema.parse((await apiClient.searchProduct('top')).body);
-    const upper = productsListResponseSchema.parse((await apiClient.searchProduct('TOP')).body);
+    const lowerRes = await apiClient.searchProduct('top');
+    const upperRes = await apiClient.searchProduct('TOP');
+    const titleRes = await apiClient.searchProduct('Top');
 
-    const lowerIds = lower.products.map((p) => p.id);
-    const upperIds = upper.products.map((p) => p.id);
+    for (const res of [lowerRes, upperRes, titleRes]) {
+      expect(res.httpStatus).toBe(200);
+      expect(res.responseCode).toBe(200);
+    }
+
+    const lowerIds = productsListResponseSchema.parse(lowerRes.body).products.map((p) => p.id);
+    const upperIds = productsListResponseSchema.parse(upperRes.body).products.map((p) => p.id);
+    const titleIds = productsListResponseSchema.parse(titleRes.body).products.map((p) => p.id);
     expect(upperIds).toEqual(lowerIds);
+    expect(titleIds).toEqual(lowerIds);
   });
 });

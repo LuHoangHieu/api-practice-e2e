@@ -9,7 +9,7 @@ export function parsePrice(raw: string): number | null {
   }
 
   const normalized = trimmed.replace(/,/g, '');
-  const match = normalized.match(/(\d+(?:\.\d+)?)/);
+  const match = normalized.match(/^(?:Rs\.?\s*)?(\d+(?:\.\d+)?)$/);
   if (!match?.[1]) {
     return null;
   }

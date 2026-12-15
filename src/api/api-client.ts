@@ -9,7 +9,7 @@ export class AutomationExerciseApiClient {
     res: APIResponse,
   ): Promise<ParsedApiResponse<T>> {
     const rawBody = await res.text();
-    return parseApiResponse<T>(res.status(), rawBody);
+    return parseApiResponse<T>(res.status(), rawBody, res.headers());
   }
 
   async getProductsList(): Promise<ParsedApiResponse> {
@@ -52,17 +52,29 @@ export class AutomationExerciseApiClient {
     return this.toParsedResponse(res);
   }
 
+  private toFormParams(
+    payload: Partial<CreateAccountPayload> | Record<string, string | undefined>,
+  ): Record<string, string> {
+    const form: Record<string, string> = {};
+    for (const [key, value] of Object.entries(payload)) {
+      if (value !== undefined) {
+        form[key] = value;
+      }
+    }
+    return form;
+  }
+
   async createAccount(
-    payload: Partial<CreateAccountPayload> & Record<string, string>,
+    payload: Partial<CreateAccountPayload> | Record<string, string | undefined>,
   ): Promise<ParsedApiResponse> {
-    const res = await this.request.post('/api/createAccount', { form: payload });
+    const res = await this.request.post('/api/createAccount', { form: this.toFormParams(payload) });
     return this.toParsedResponse(res);
   }
 
   async updateAccount(
-    payload: Partial<CreateAccountPayload> & Record<string, string>,
+    payload: Partial<CreateAccountPayload> | Record<string, string | undefined>,
   ): Promise<ParsedApiResponse> {
-    const res = await this.request.put('/api/updateAccount', { form: payload });
+    const res = await this.request.put('/api/updateAccount', { form: this.toFormParams(payload) });
     return this.toParsedResponse(res);
   }
 

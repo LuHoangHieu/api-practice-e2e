@@ -1,11 +1,11 @@
 import { defineConfig, type ReporterDescription } from '@playwright/test';
 import dotenv from 'dotenv';
 
-dotenv.config();
+dotenv.config({ quiet: true });
 
 const isCI = !!process.env.CI;
 const isGitHubActions = !!process.env.GITHUB_ACTIONS;
-const apiBaseURL = process.env.API_BASE_URL ?? 'https://automationexercise.com';
+const apiBaseURL = process.env.API_BASE_URL || 'https://automationexercise.com';
 
 const ciReporters: ReporterDescription[] = [
   ['html', { open: 'never' }],
@@ -41,9 +41,6 @@ export default defineConfig({
     {
       name: 'api',
       testMatch: /api\/.*\.spec\.ts/,
-      use: {
-        baseURL: apiBaseURL,
-      },
     },
   ],
 });

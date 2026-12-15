@@ -1,8 +1,8 @@
 # QA Test Case Suite & Coverage Matrix: AutomationExercise Public APIs
 
-- **Upstream Requirement:** [api-practice.req.md](file:///c:/Users/Mercatus_VN/Downloads/CV/.agents/qa-handoff/api-practice.req.md)
+- **Upstream Requirement:** [api-practice.req.md](./api-practice.req.md)
 - **Standard:** ISTQB CTFL v4.0 & ISO/IEC/IEEE 29119-3
-- **Scope:** 14 endpoints (`API 1` – `API 14`), 10 Clear Requirements (`CLR-01` – `CLR-10`), Unit Helpers, và 1 luồng UI-API Cross-Check.
+- **Scope:** 14 endpoints (`API 1` – `API 14`), 10 Clear Requirements (`CLR-01` – `CLR-10`), Unit Helpers, và 1 luồng UI-API Cross-Check (Deferred — ngoài phạm vi repo thuần API+Unit).
 
 > [!WARNING]
 > **Blocker Dependencies (`Open`):** `CLR-01`, `CLR-02`, và `CLR-03` đang ở trạng thái `Open` (Blocker). Các test case bên dưới đánh dấu `[Assumed pending CLR-XX]` đang giả định theo hành vi _As-Is Baseline_ quan sát được (`HTTP 200` + `body.responseCode`, payload `form-urlencoded`/`form-data`, và bộ 18 fields của `createAccount`). Cần chốt lại khi có xác nhận chính thức hoặc sau buổi Exploratory (`CHARTER-01`).

@@ -16,7 +16,7 @@ export const productSchema = z.object({
   id: z.number(),
   name: z.string().min(1),
   price: z.string().min(1),
-  brand: z.string(),
+  brand: z.string().min(1),
   category: productCategorySchema,
 });
 
@@ -47,8 +47,3 @@ export const userDetailResponseSchema = z.object({
   responseCode: z.number(),
   user: userDetailSchema,
 });
-
-export type BaseMessageResponse = z.infer<typeof baseMessageSchema>;
-export type ProductsListResponse = z.infer<typeof productsListResponseSchema>;
-export type BrandsListResponse = z.infer<typeof brandsListResponseSchema>;
-export type UserDetailResponse = z.infer<typeof userDetailResponseSchema>;

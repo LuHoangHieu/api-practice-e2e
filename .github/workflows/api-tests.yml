@@ -36,17 +36,18 @@ jobs:
         run: npm run format:check
 
       - name: Run Unit & API tests
+        id: test
         env:
           API_BASE_URL: ${{ vars.API_BASE_URL || 'https://automationexercise.com' }}
         run: npm test
 
       - name: Generate Allure report
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.test.outcome != 'skipped' }}
         run: npm run report:allure
 
       - name: Upload Playwright HTML report
         uses: actions/upload-artifact@v7
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.test.outcome != 'skipped' }}
         with:
           name: playwright-report
           path: playwright-report/
@@ -54,8 +55,17 @@ jobs:
 
       - name: Upload Allure report
         uses: actions/upload-artifact@v7
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.test.outcome != 'skipped' }}
         with:
           name: allure-report
           path: allure-report/
+          retention-days: 14
+
+      - name: Upload test results on failure
+        uses: actions/upload-artifact@v7
+        if: ${{ failure() && steps.test.outcome != 'skipped' }}
+        with:
+          name: test-results
+          path: test-results/
+          if-no-files-found: ignore
           retention-days: 14

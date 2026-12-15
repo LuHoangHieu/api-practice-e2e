@@ -1,6 +1,7 @@
 export interface ParsedApiResponse<T = Record<string, unknown>> {
   httpStatus: number;
   responseCode: number;
+  headers: Record<string, string>;
   body: T;
 }
 
@@ -11,6 +12,7 @@ export interface ParsedApiResponse<T = Record<string, unknown>> {
 export function parseApiResponse<T = Record<string, unknown>>(
   httpStatus: number,
   rawBody: string,
+  headers: Record<string, string> = {},
 ): ParsedApiResponse<T> {
   const trimmed = rawBody.trim();
   if (!trimmed) {
@@ -38,6 +40,7 @@ export function parseApiResponse<T = Record<string, unknown>>(
   return {
     httpStatus,
     responseCode,
+    headers,
     body: parsed as T,
   };
 }

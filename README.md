@@ -8,8 +8,13 @@ Automated **Playwright API + TypeScript (`strict: true`) + Zod** test suite for 
 - **Language:** TypeScript (`strict: true`)
 - **Schema Validation:** Zod
 - **Primary Reporting:** Playwright HTML Report + **Allure Report** (`allure-playwright` + Node-native `allure` CLI)
-- **Target Under Test:** `https://automationexercise.com`
+- **Target Under Test:** `https://automationexercise.com` (configurable via `API_BASE_URL` in `.env`)
 - **CI/CD:** GitHub Actions (`.github/workflows/api-tests.yml`)
+
+### Architecture Highlights
+
+- **Dual-Status Response Parser (`src/api/response-parser.ts`):** Handles AutomationExercise's quirk of returning `HTTP 200` with `Content-Type: text/html` and an embedded `responseCode` inside the JSON body (`201`, `400`, `404`, `405`).
+- **3-Layer Separation:** Transport & Zod contract schemas (`src/api/`, `src/schemas/`), dynamic data & auto-cleanup fixtures (`src/data/`, `tests/fixtures/`), and domain-grouped specs (`tests/api/`, `tests/unit/`).
 
 ## 2. Prerequisites
 
@@ -20,7 +25,7 @@ Automated **Playwright API + TypeScript (`strict: true`) + Zod** test suite for 
 ## 3. Quick Start
 
 ```bash
-git clone <REPO_URL>
+git clone https://github.com/LuHoangHieu/api-practice-e2e.git
 cd api-practice-e2e
 npm ci
 ```
@@ -69,6 +74,8 @@ api-practice-e2e/
 | Typecheck                | `npm run typecheck`       |
 | Lint                     | `npm run lint`            |
 | Formatting check         | `npm run format:check`    |
+| Auto-format              | `npm run format`          |
+| List discovered tests    | `npm run test:list`       |
 | Run full suite           | `npm test`                |
 | Run API suite only       | `npm run test:api`        |
 | Run Unit suite only      | `npm run test:unit`       |
