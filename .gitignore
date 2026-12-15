@@ -1,0 +1,27 @@
+# Dependencies & Environment
+node_modules/
+.env
+.env.local
+.env.*.local
+
+# Auth & Test State
+.auth/
+playwright/.auth/
+
+# Reports & Debug Artifacts
+test-results/
+playwright-report/
+blob-report/
+allure-results/
+allure-report/
+screenshots/
+reports/
+*.webm
+*.zip
+
+# OS & IDE
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
