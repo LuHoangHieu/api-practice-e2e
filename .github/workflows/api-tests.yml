@@ -1,4 +1,5 @@
 name: API & Unit Tests
+run-name: API & Unit (${{ github.event_name }}) - ${{ github.head_ref || github.ref_name }} #${{ github.run_number }}
 
 on:
   push:
@@ -41,6 +42,19 @@ jobs:
           API_BASE_URL: ${{ vars.API_BASE_URL || 'https://automationexercise.com' }}
         run: npm test
 
+      - name: Set report metadata
+        if: ${{ !cancelled() && steps.test.outcome != 'skipped' }}
+        shell: bash
+        run: |
+          echo "RUN_TS=$(TZ='Asia/Ho_Chi_Minh' date +'%Y-%m-%d_%Hh%M')" >> "$GITHUB_ENV"
+          case "${{ github.event_name }}" in
+            workflow_dispatch) TRIGGER="manual" ;;
+            schedule) TRIGGER="sched" ;;
+            pull_request) TRIGGER="pr" ;;
+            *) TRIGGER="${{ github.event_name }}" ;;
+          esac
+          echo "RUN_TRIGGER=$TRIGGER" >> "$GITHUB_ENV"
+
       - name: Generate Allure report
         if: ${{ !cancelled() && steps.test.outcome != 'skipped' }}
         run: npm run report:allure
@@ -49,23 +63,25 @@ jobs:
         uses: actions/upload-artifact@v7
         if: ${{ !cancelled() && steps.test.outcome != 'skipped' }}
         with:
-          name: playwright-report
+          name: api-report_${{ env.RUN_TS }}_${{ env.RUN_TRIGGER }}_run${{ github.run_number }}-try${{ github.run_attempt }}
           path: playwright-report/
+          if-no-files-found: ignore
           retention-days: 14
 
       - name: Upload Allure report
         uses: actions/upload-artifact@v7
         if: ${{ !cancelled() && steps.test.outcome != 'skipped' }}
         with:
-          name: allure-report
+          name: api-allure-report_${{ env.RUN_TS }}_${{ env.RUN_TRIGGER }}_run${{ github.run_number }}-try${{ github.run_attempt }}
           path: allure-report/
+          if-no-files-found: ignore
           retention-days: 14
 
       - name: Upload test results on failure
         uses: actions/upload-artifact@v7
         if: ${{ failure() && steps.test.outcome != 'skipped' }}
         with:
-          name: test-results
+          name: api-failures_${{ env.RUN_TS }}_${{ env.RUN_TRIGGER }}_run${{ github.run_number }}-try${{ github.run_attempt }}
           path: test-results/
           if-no-files-found: ignore
           retention-days: 14
